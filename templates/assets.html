@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}资产信息 - 量化交易系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="fas fa-wallet me-2"></i>资产信息
+        </h2>
+    </div>
+</div>
+
+<!-- 数据来源信息 -->
+<div id="dataSourceInfo"></div>
+
+<!-- 总资产概览卡片 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>总资产概览
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="h3 text-success mb-1" id="totalBalance">$0.00</div>
+                            <div class="text-muted">总资产</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="h3 text-primary mb-1" id="totalEquity">$0.00</div>
+                            <div class="text-muted">币种权益</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="h3 text-info mb-1" id="floatingPnL">$0.00</div>
+                            <div class="text-muted">浮动收益</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="h3 text-warning mb-1" id="availableBalance">$0.00</div>
+                            <div class="text-muted">可用余额</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详细资产信息 -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>币种资产详情
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>币种</th>
+                                <th>币种权益</th>
+                                <th>浮动收益</th>
+                                <th>余额</th>
+                                <th>占用</th>
+                                <th>可用</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assetsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- 保证金信息卡片 -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>保证金信息
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>维持保证金率</span>
+                        <span class="badge bg-info" id="maintenanceMarginRate">0.00%</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>当前杠杆</span>
+                        <span class="badge bg-primary" id="currentLeverage">1x</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>风险等级</span>
+                        <span class="badge bg-success" id="riskLevel">低风险</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 快速操作卡片 -->
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>快速操作
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="refreshAssets()">
+                        <i class="fas fa-sync-alt me-2"></i>刷新资产
+                    </button>
+                    <button class="btn btn-outline-success" onclick="exportAssets()">
+                        <i class="fas fa-download me-2"></i>导出资产报告
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="showAssetHistory()">
+                        <i class="fas fa-history me-2"></i>资产历史
+                    </button>
+                    <button class="btn btn-outline-info" onclick="showTransferModal()">
+                        <i class="fas fa-exchange-alt me-2"></i>划转
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 资产历史模态框 -->
+<div class="modal fade" id="assetHistoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-history me-2"></i>资产历史记录
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>币种</th>
+                                <th>类型</th>
+                                <th>数量</th>
+                                <th>余额</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assetHistoryTableBody">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">暂无历史记录</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 划转模态框 -->
+<div class="modal fade" id="transferModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-exchange-alt me-2"></i>资金划转
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="transferForm">
+                    <div class="mb-3">
+                        <label for="transferFrom" class="form-label">从</label>
+                        <select class="form-select" id="transferFrom" required>
+                            <option value="">选择账户</option>
+                            <option value="spot">现货账户</option>
+                            <option value="futures">合约账户</option>
+                            <option value="earn">理财账户</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="transferTo" class="form-label">到</label>
+                        <select class="form-select" id="transferTo" required>
+                            <option value="">选择账户</option>
+                            <option value="spot">现货账户</option>
+                            <option value="futures">合约账户</option>
+                            <option value="earn">理财账户</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="transferCurrency" class="form-label">币种</label>
+                        <select class="form-select" id="transferCurrency" required>
+                            <option value="USDT">USDT</option>
+                            <option value="BTC">BTC</option>
+                            <option value="ETH">ETH</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="transferAmount" class="form-label">数量</label>
+                        <input type="number" class="form-control" id="transferAmount" step="0.0001" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="executeTransfer()">确认划转</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/assets.js') }}"></script>
+{% endblock %}

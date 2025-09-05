@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}仓位信息 - 量化交易系统{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/positions.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>仓位信息
+                </h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary" onclick="updatePositions()">
+                        <i class="fas fa-sync-alt me-2"></i>更新数据
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="exportPositions()">
+                        <i class="fas fa-download me-2"></i>导出数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 仓位摘要卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总持仓数量</h6>
+                            <h3 class="mb-0" id="totalPositions">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-layer-group fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总未实现盈亏</h6>
+                            <h3 class="mb-0" id="totalPnL">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总持仓价值</h6>
+                            <h3 class="mb-0" id="totalValue">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">平均收益率</h6>
+                            <h3 class="mb-0" id="avgROI">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-percentage fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 仓位详情表格 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>仓位详情
+                        <small class="text-muted ms-2" id="lastUpdate">最后更新: -</small>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="positionsTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>排名</th>
+                                    <th>币种</th>
+                                    <th>方向</th>
+                                    <th>持仓价值</th>
+                                    <th>十分之一</th>
+                                    <th>平均开仓价</th>
+                                    <th>当前价格</th>
+                                    <th>亏损1%价格</th>
+                                    <th>盈利1%价格</th>
+                                    <th>未实现盈亏</th>
+                                    <th>保证金</th>
+                                    <th>杠杆</th>
+                                    <th>收益率</th>
+                                    <th>更新时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="positionsTableBody">
+                                <tr>
+                                    <td colspan="14" class="text-center text-muted">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 加载提示模态框 -->
+<div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>正在更新仓位信息...</h5>
+                <p class="text-muted">请稍候，这可能需要几秒钟时间</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/positions.js') }}"></script>
+{% endblock %}

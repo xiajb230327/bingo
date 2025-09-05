@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+
+{% block title %}网格策略 - 量化交易系统{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/grid_strategy.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">
+                    <i class="fas fa-th me-2"></i>网格策略
+                </h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success" onclick="executeGridStrategy()">
+                        <i class="fas fa-play me-2"></i>执行策略
+                    </button>
+                    <button class="btn btn-warning" id="loopButton" onclick="toggleGridLoop()">
+                        <i class="fas fa-sync-alt me-2"></i>启动循环
+                    </button>
+                    <button class="btn btn-info" onclick="openLogModal()">
+                        <i class="fas fa-file-alt me-2"></i>查看日志
+                    </button>
+                    <button class="btn btn-danger" onclick="openLogCleanupModal()">
+                        <i class="fas fa-trash me-2"></i>清理日志
+                    </button>
+                    <button class="btn btn-primary" onclick="openCreateStrategyModal()">
+                        <i class="fas fa-plus me-2"></i>创建策略
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 策略摘要卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总策略数</h6>
+                            <h3 class="mb-0" id="totalStrategies">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-th-large fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">活跃策略</h6>
+                            <h3 class="mb-0" id="activeStrategies">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-play-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总操作次数</h6>
+                            <h3 class="mb-0" id="totalOperations">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exchange-alt fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">总盈利</h6>
+                            <h3 class="mb-0" id="totalProfit">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 策略列表 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>策略列表
+                        <small class="text-muted ms-2" id="lastUpdate">最后更新: -</small>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="strategiesTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>币种</th>
+                                    <th>方向</th>
+                                    <th>状态</th>
+                                    <th>网格比例</th>
+                                    <th>杠杆</th>
+                                    <th>持仓金额</th>
+                                    <th>亏损价格</th>
+                                    <th>盈利价格</th>
+                                    <th>最后操作</th>
+                                    <th>操作次数</th>
+                                    <th>总盈利</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="strategiesTableBody">
+                                <tr>
+                                    <td colspan="13" class="text-center text-muted">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作记录 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>操作记录
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="operationsTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>时间</th>
+                                    <th>币种</th>
+                                    <th>方向</th>
+                                    <th>操作</th>
+                                    <th>订单方向</th>
+                                    <th>USDT金额</th>
+                                    <th>当前价格</th>
+                                    <th>亏损触发价格</th>
+                                    <th>盈利触发价格</th>
+                                    <th>订单ID</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="operationsTableBody">
+                                <tr>
+                                    <td colspan="11" class="text-center text-muted">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 创建策略模态框 -->
+<div class="modal fade" id="createStrategyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">创建网格策略</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createStrategyForm">
+                    <div class="mb-3">
+                        <label for="strategySymbol" class="form-label">币种</label>
+                        <div class="input-group">
+                            <select class="form-select" id="strategySymbol" required>
+                                <option value="">请选择币种</option>
+                            </select>
+                            <button class="btn btn-outline-secondary" type="button" onclick="loadPositionSymbols()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                        <div class="form-text">从仓位信息中获取币种列表</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="strategySide" class="form-label">方向</label>
+                        <select class="form-select" id="strategySide" required>
+                            <option value="">请选择</option>
+                            <option value="long">多头</option>
+                            <option value="short">空头</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="gridPercentage" class="form-label">网格比例</label>
+                        <input type="number" class="form-control" id="gridPercentage" value="0.1" min="0.01" max="1" step="0.01" required>
+                        <div class="form-text">默认10%，表示每次操作10%的持仓</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="marginMode" class="form-label">保证金模式</label>
+                        <select class="form-select" id="marginMode" required>
+                            <option value="cross">全仓</option>
+                            <option value="isolated">逐仓</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="leverage" class="form-label">杠杆倍数</label>
+                        <input type="text" class="form-control" id="leverage" value="10" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createStrategy()">创建</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑策略模态框 -->
+<div class="modal fade" id="editStrategyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑网格策略</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStrategyForm">
+                    <input type="hidden" id="editStrategyId">
+                    <div class="mb-3">
+                        <label for="editGridPercentage" class="form-label">网格比例</label>
+                        <input type="number" class="form-control" id="editGridPercentage" min="0.01" max="1" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editMarginMode" class="form-label">保证金模式</label>
+                        <select class="form-select" id="editMarginMode" required>
+                            <option value="cross">全仓</option>
+                            <option value="isolated">逐仓</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editLeverage" class="form-label">杠杆倍数</label>
+                        <input type="text" class="form-control" id="editLeverage" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editIsActive">
+                            <label class="form-check-label" for="editIsActive">
+                                激活策略
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateStrategy()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 日志查看模态框 -->
+<div class="modal fade" id="logModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-alt me-2"></i>网格策略执行日志
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text">筛选币种</span>
+                            <select class="form-select" id="logSymbolFilter">
+                                <option value="">全部币种</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text">筛选状态</span>
+                            <select class="form-select" id="logStatusFilter">
+                                <option value="">全部状态</option>
+                                <option value="filled">已成交</option>
+                                <option value="pending">待成交</option>
+                                <option value="failed">失败</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                <th>时间</th>
+                                <th>币种</th>
+                                <th>方向</th>
+                                <th>操作</th>
+                                <th>USDT金额</th>
+                                <th>当前价格</th>
+                                <th>亏损触发价格</th>
+                                <th>盈利触发价格</th>
+                                <th>状态</th>
+                                <th>错误信息</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody">
+                            <tr>
+                                <td colspan="10" class="text-center text-muted">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" onclick="refreshLogs()">
+                    <i class="fas fa-sync-alt me-2"></i>刷新日志
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 循环执行设置模态框 -->
+<div class="modal fade" id="loopSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">循环执行设置</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="loopSettingsForm">
+                    <div class="mb-3">
+                        <label for="loopInterval" class="form-label">执行间隔（秒）</label>
+                        <input type="number" class="form-control" id="loopInterval" value="60" min="5" max="300" required>
+                        <div class="form-text">执行间隔范围：5-300秒，建议60-120秒</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="autoStart" checked>
+                            <label class="form-check-label" for="autoStart">
+                                自动启动循环执行
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmLoopSettings()">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 加载提示模态框 -->
+<div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>正在执行网格策略...</h5>
+                <p class="text-muted">请稍候，这可能需要几秒钟时间</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 日志清理模态框 -->
+<div class="modal fade" id="logCleanupModal" tabindex="-1" aria-labelledby="logCleanupModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="logCleanupModalLabel">
+                    <i class="fas fa-trash me-2"></i>日志清理
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 日志统计信息 -->
+                <div id="logStatistics" class="mb-4">
+                    <h6><i class="fas fa-chart-bar me-2"></i>日志统计</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h5 id="totalLogs">-</h5>
+                                    <small>总日志数</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h5 id="recentLogs">-</h5>
+                                    <small>最近7天</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body text-center">
+                                    <h5 id="gridOps">-</h5>
+                                    <small>网格操作</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 清理设置 -->
+                <div class="mb-3">
+                    <label class="form-label">清理时间范围</label>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="cleanupDays" class="form-label">按天数清理</label>
+                            <select class="form-select" id="cleanupDays">
+                                <option value="">不按天数清理</option>
+                                <option value="1">1天前</option>
+                                <option value="3">3天前</option>
+                                <option value="7" selected>7天前</option>
+                                <option value="14">14天前</option>
+                                <option value="30">30天前</option>
+                                <option value="60">60天前</option>
+                                <option value="90">90天前</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cleanupHours" class="form-label">按小时数清理</label>
+                            <select class="form-select" id="cleanupHours">
+                                <option value="">不按小时数清理</option>
+                                <option value="0.5">30分钟内</option>
+                                <option value="1">1小时内</option>
+                                <option value="2">2小时前</option>
+                                <option value="6">6小时前</option>
+                                <option value="12">12小时前</option>
+                                <option value="24">24小时前</option>
+                                <option value="48">48小时前</option>
+                                <option value="72">72小时前</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="cleanupAllLogs">
+                                <label class="form-check-label" for="cleanupAllLogs">
+                                    <strong>清理所有日志</strong> (忽略时间限制，清理所有选中的日志类型)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text">选择按天数或小时数清理，将清理指定时间之前的所有日志记录</div>
+                </div>
+                
+                <!-- 日志类型选择 -->
+                <div class="mb-3">
+                    <label class="form-label">清理类型</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="system" id="cleanupSystem" checked>
+                        <label class="form-check-label" for="cleanupSystem">
+                            系统日志
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="api" id="cleanupApi" checked>
+                        <label class="form-check-label" for="cleanupApi">
+                            API调用日志
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="grid" id="cleanupGrid" checked>
+                        <label class="form-check-label" for="cleanupGrid">
+                            网格操作日志
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- 警告信息 -->
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>警告：</strong>日志清理操作不可恢复，请谨慎操作！
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" onclick="confirmLogCleanup()">
+                    <i class="fas fa-trash me-2"></i>确认清理
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/grid_strategy.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}初始设置 - 量化交易系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>系统初始设置
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    欢迎使用量化交易系统！请设置您的初始账户信息。
+                </div>
+                
+                <form id="setupForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">确认密码</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                    </div>
+                    
+                    <hr>
+                    <h5 class="mb-3">API 配置信息</h5>
+                    
+                    <div class="mb-3">
+                        <label for="apiKey" class="form-label">API Key</label>
+                        <input type="text" class="form-control" id="apiKey" name="apiKey" value="2523d5d3-5e0c-436b-b2ec-2e7180994687" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="secretKey" class="form-label">Secret Key</label>
+                        <input type="password" class="form-control" id="secretKey" name="secretKey" value="E6BA77850818F4EEA6B0CCC32D8D95BD" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="passphrase" class="form-label">Passphrase (OKX API需要)</label>
+                        <input type="password" class="form-control" id="passphrase" name="passphrase" placeholder="请输入OKX API的Passphrase" required>
+                        <div class="form-text">OKX API需要Passphrase，请在API管理页面查看</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="apiName" class="form-label">API 名称</label>
+                        <input type="text" class="form-control" id="apiName" name="apiName" value="6bingo" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="ipAddress" class="form-label">IP 地址</label>
+                        <input type="text" class="form-control" id="ipAddress" name="ipAddress" value="0" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="permissions" class="form-label">权限</label>
+                        <input type="text" class="form-control" id="permissions" name="permissions" value="只读, 交易" required>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-save me-2"></i>创建账户
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('setupForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+    
+    if (password !== confirmPassword) {
+        Swal.fire('错误', '两次输入的密码不一致', 'error');
+        return;
+    }
+    
+    const formData = {
+        username: document.getElementById('username').value,
+        password: password,
+        apiInfo: {
+            apiKey: document.getElementById('apiKey').value,
+            secretKey: document.getElementById('secretKey').value,
+            passphrase: document.getElementById('passphrase').value,
+            'API name': document.getElementById('apiName').value,
+            'IP': document.getElementById('ipAddress').value,
+            'Permissions': document.getElementById('permissions').value
+        }
+    };
+    
+    try {
+        const response = await fetch('/setup', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            Swal.fire({
+                icon: 'success',
+                title: '成功',
+                text: result.message,
+                showConfirmButton: false,
+                timer: 2000
+            }).then(() => {
+                window.location.href = result.redirect;
+            });
+        } else {
+            Swal.fire('错误', result.message, 'error');
+        }
+    } catch (error) {
+        Swal.fire('错误', '网络错误，请重试', 'error');
+    }
+});
+</script>
+{% endblock %}

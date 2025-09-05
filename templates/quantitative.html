@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}量化信息{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quantitative.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>量化信息
+                </h2>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary" onclick="refreshAllData()">
+                        <i class="fas fa-sync-alt me-1"></i>刷新数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能卡片 -->
+    <div class="row mb-4">
+        <!-- 获取交易币种 -->
+        <div class="col-lg-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-coins me-2"></i>获取交易币种
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">获取OKX永续合约交易量、持仓量、波动量榜单</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary" onclick="getTradingCurrencies()">
+                            <i class="fas fa-download me-1"></i>获取币种数据
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="viewCurrencyData()">
+                            <i class="fas fa-eye me-1"></i>查看数据
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted" id="currencyLastUpdate">最后更新: -</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 获取币种指标数据 -->
+        <div class="col-lg-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>获取币种指标数据
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">获取币种的技术指标和K线数据</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-success" onclick="getCurrencyIndicators()">
+                            <i class="fas fa-chart-line me-1"></i>获取指标数据
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="viewIndicatorData()">
+                            <i class="fas fa-eye me-1"></i>查看数据
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted" id="indicatorLastUpdate">最后更新: -</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增可交易数据 -->
+        <div class="col-lg-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>新增可交易数据
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">添加新的可交易币种到监控列表</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-warning" onclick="openAddTradingModal()">
+                            <i class="fas fa-plus me-1"></i>添加交易币种
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="viewTradingList()">
+                            <i class="fas fa-list me-1"></i>查看交易列表
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted" id="tradingLastUpdate">最后更新: -</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 对可交易数据进行下单 -->
+        <div class="col-lg-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exchange-alt me-2"></i>可交易数据下单
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">对监控的币种执行自动下单操作</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-info" onclick="executeTradingOrders()">
+                            <i class="fas fa-play me-1"></i>执行下单
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="viewOrderHistory()">
+                            <i class="fas fa-history me-1"></i>查看订单历史
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted" id="orderLastUpdate">最后更新: -</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 仓位信息止盈下单 -->
+        <div class="col-lg-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-target me-2"></i>仓位止盈下单
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">对现有仓位执行止盈操作</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-danger" onclick="executeTakeProfit()">
+                            <i class="fas fa-bullseye me-1"></i>执行止盈
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="viewTakeProfitHistory()">
+                            <i class="fas fa-eye me-1"></i>查看止盈历史
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted" id="takeProfitLastUpdate">最后更新: -</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据展示区域 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>数据展示
+                        <small class="text-muted ms-2" id="dataLastUpdate">最后更新: -</small>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="dataContent">
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-chart-line fa-3x mb-3"></i>
+                            <p>请选择功能查看数据</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加交易币种模态框 -->
+<div class="modal fade" id="addTradingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus-circle me-2"></i>添加交易币种
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addTradingForm">
+                    <div class="mb-3">
+                        <label for="tradingSymbol" class="form-label">币种符号</label>
+                        <input type="text" class="form-control" id="tradingSymbol" placeholder="例如: BTC-USDT-SWAP" required>
+                        <div class="form-text">请输入完整的币种符号</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tradingType" class="form-label">交易类型</label>
+                        <select class="form-select" id="tradingType" required>
+                            <option value="">请选择交易类型</option>
+                            <option value="volume">交易量</option>
+                            <option value="open_interest">持仓量</option>
+                            <option value="volatility">波动量</option>
+                            <option value="all">全部</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tradingStrategy" class="form-label">交易策略</label>
+                        <select class="form-select" id="tradingStrategy" required>
+                            <option value="">请选择交易策略</option>
+                            <option value="grid">网格策略</option>
+                            <option value="dca">定投策略</option>
+                            <option value="momentum">动量策略</option>
+                            <option value="mean_reversion">均值回归</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tradingAmount" class="form-label">交易金额 (USDT)</label>
+                        <input type="number" class="form-control" id="tradingAmount" placeholder="100" min="1" step="0.01" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addTradingCurrency()">
+                    <i class="fas fa-plus me-1"></i>添加
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据查看模态框 -->
+<div class="modal fade" id="dataViewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dataViewTitle">
+                    <i class="fas fa-table me-2"></i>数据查看
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="dataViewContent">
+                    <!-- 数据内容将在这里显示 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="exportData()">
+                    <i class="fas fa-download me-1"></i>导出数据
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 加载提示模态框 -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+                <p class="mb-0" id="loadingText">正在处理，请稍候...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quantitative.js') }}"></script>
+{% endblock %}
